@@ -1,0 +1,26 @@
+version: "3.8"
+
+services:
+  mongo-ecg:
+    image: mongo:latest
+    container_name: mongo-ecg
+    ports:
+      - "27017:27017"
+    command: [ "mongod", "--replSet", "rs0", "--bind_ip_all" ]
+    volumes:
+      - mongo-data:/data/db
+
+  mongo-init:
+    image: mongo:latest
+    depends_on:
+      - mongo-ecg
+    entrypoint: >
+      bash -c "sleep 5 && mongosh --host mongo-ecg:27017 --eval '
+        rs.initiate({
+          _id: \"rs0\",
+          members: [{ _id: 0, host: \"localhost:27017\" }]
+        })
+      ' || true"
+
+volumes:
+  mongo-data:
